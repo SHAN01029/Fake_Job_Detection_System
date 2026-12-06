@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JobGuard | Job Posting Fraud Detector</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --text: #172033;
+      --muted: #667085;
+      --primary: #3157d5;
+      --primary-dark: #2444b3;
+      --border: #e3e8f0;
+      --success: #168451;
+      --danger: #c73535;
+      --shadow: 0 16px 45px rgba(31, 45, 80, .09);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 36px 18px;
+      color: var(--text);
+      background: radial-gradient(circle at top left, #e8efff 0, transparent 34%), var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .container { width: min(980px, 100%); margin: 0 auto; }
+    header { margin-bottom: 26px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      color: var(--primary); font-size: .78rem; font-weight: 800;
+      letter-spacing: .12em; text-transform: uppercase;
+    }
+    .eyebrow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+    h1 { margin: 10px 0 8px; font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -.045em; }
+    .subtitle { max-width: 680px; margin: 0; color: var(--muted); line-height: 1.65; }
+    .card {
+      background: var(--surface); border: 1px solid rgba(227,232,240,.9);
+      border-radius: 20px; padding: clamp(20px, 4vw, 34px); box-shadow: var(--shadow);
+    }
+    .section-title { margin: 0 0 18px; font-size: 1.05rem; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: .88rem; font-weight: 700; }
+    .hint { color: var(--muted); font-size: .78rem; font-weight: 400; }
+    input, textarea, select {
+      width: 100%; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 13px; background: #fff; color: var(--text);
+      font: inherit; font-size: .92rem; outline: none; transition: .18s ease;
+    }
+    textarea { min-height: 112px; resize: vertical; line-height: 1.5; }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--primary); box-shadow: 0 0 0 3px rgba(49,87,213,.12);
+    }
+    .divider { border: 0; border-top: 1px solid var(--border); margin: 27px 0; }
+    .checks { display: flex; flex-wrap: wrap; gap: 12px; }
+    .check {
+      display: flex; align-items: center; gap: 9px; padding: 12px 14px;
+      border: 1px solid var(--border); border-radius: 10px; color: #344054;
+      font-size: .88rem; font-weight: 600;
+    }
+    .check input { width: 17px; height: 17px; margin: 0; accent-color: var(--primary); }
+    .actions { display: flex; align-items: center; gap: 14px; margin-top: 26px; }
+    button {
+      border: 0; border-radius: 11px; padding: 13px 22px; color: white;
+      background: var(--primary); font: inherit; font-weight: 750; cursor: pointer;
+      transition: background .18s ease, transform .18s ease;
+    }
+    button:hover { background: var(--primary-dark); transform: translateY(-1px); }
+    button:disabled { opacity: .65; cursor: wait; transform: none; }
+    .reset { background: transparent; color: var(--muted); padding-inline: 10px; }
+    .reset:hover { background: #f2f4f7; color: var(--text); }
+    #status { color: var(--muted); font-size: .86rem; }
+    .result {
+      display: none; margin-top: 22px; padding: 22px; border-radius: 15px;
+      border: 1px solid var(--border); background: #f8faff;
+    }
+    .result.show { display: block; }
+    .result h2 { margin: 0 0 7px; font-size: 1.2rem; }
+    .result p { margin: 0; color: var(--muted); line-height: 1.5; }
+    .result.fraud { border-color: #f2c6c6; background: #fff7f7; }
+    .result.safe { border-color: #bce5d0; background: #f4fcf7; }
+    .meter { height: 9px; margin-top: 17px; overflow: hidden; border-radius: 99px; background: #e8edf5; }
+    .meter-fill { width: 0; height: 100%; border-radius: inherit; background: var(--primary); transition: width .35s ease; }
+    .result.fraud .meter-fill { background: var(--danger); }
+    .result.safe .meter-fill { background: var(--success); }
+    .probability { margin-top: 9px !important; font-size: .85rem; font-weight: 700; }
+    footer { margin: 18px 4px 0; color: #8992a3; font-size: .78rem; text-align: center; }
+    @media (max-width: 650px) {
+      body { padding: 24px 13px; }
+      .grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .actions { align-items: stretch; flex-direction: column; }
+      .actions button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="eyebrow">AI-powered screening</div>
+      <h1>JobGuard</h1>
+      <p class="subtitle">Check a job posting for signs of fraud. Enter the listing details below and your machine-learning model will estimate the likelihood that it is fraudulent.</p>
+    </header>
+
+    <form class="card" id="jobForm">
+      <h2 class="section-title">Job posting details</h2>
+      <div class="grid">
+        <div class="field full">
+          <label for="title">Job title <span class="hint">— required</span></label>
+          <input id="title" name="title" placeholder="e.g. Data Analyst Intern" required />
+        </div>
+        <div class="field full">
+          <label for="company_profile">Company profile</label>
+          <textarea id="company_profile" name="company_profile" placeholder="Add the company overview or profile..."></textarea>
+        </div>
+        <div class="field full">
+          <label for="description">Job description</label>
+          <textarea id="description" name="description" placeholder="Describe the role, responsibilities and work..."></textarea>
+        </div>
+        <div class="field full">
+          <label for="requirements">Requirements</label>
+          <textarea id="requirements" name="requirements" placeholder="Add skills, qualifications and other requirements..."></textarea>
+        </div>
+        <div class="field">
+          <label for="employment_type">Employment type</label>
+          <select id="employment_type" name="employment_type">
+            <option value="Unknown">Not specified</option>
+            <option>Full-time</option><option>Part-time</option><option>Contract</option>
+            <option>Temporary</option><option>Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="required_experience">Required experience</label>
+          <select id="required_experience" name="required_experience">
+            <option value="Unknown">Not specified</option>
+            <option value="Internship">Internship</option><option value="Entry level">Entry level</option>
+            <option value="Associate">Associate</option><option value="Mid-Senior level">Mid-Senior level</option>
+            <option value="Director">Director</option><option value="Executive">Executive</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="required_education">Required education</label>
+          <select id="required_education" name="required_education">
+            <option value="Unknown">Not specified</option>
+            <option value="High School or equivalent">High School</option>
+            <option value="Some College Coursework Completed">Some college coursework</option>
+            <option value="Bachelor's Degree">Bachelor's degree</option>
+            <option value="Master's Degree">Master's degree</option>
+            <option value="Doctorate">Doctorate</option>
+            <option value="Unspecified">Unspecified</option>
+          </select>
+        </div>
+      </div>
+
+      <hr class="divider" />
+      <h2 class="section-title">Additional listing details</h2>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="telecommuting" /> Remote / telecommuting</label>
+        <label class="check"><input type="checkbox" id="has_company_logo" /> Company logo provided</label>
+        <label class="check"><input type="checkbox" id="has_questions" /> Screening questions included</label>
+      </div>
+
+      <div class="actions">
+        <button type="submit" id="submitBtn">Analyze job posting</button>
+        <button type="reset" class="reset">Clear form</button>
+        <span id="status" role="status" aria-live="polite"></span>
+      </div>
+
+      <section class="result" id="result" aria-live="polite">
+        <h2 id="resultTitle">Analysis result</h2>
+        <p id="resultText"></p>
+        <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
+        <p class="probability" id="probabilityText"></p>
+      </section>
+    </form>
+    <footer>JobGuard · Machine-learning prediction is an estimate, not a guarantee. Always verify employers independently.</footer>
+  </main>
+
+  <script>
+    const form = document.getElementById("jobForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const statusText = document.getElementById("status");
+    const result = document.getElementById("result");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      result.className = "result";
+      statusText.textContent = "Analyzing posting...";
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Analyzing...";
+
+      const payload = {
+        title: document.getElementById("title").value.trim(),
+        company_profile: document.getElementById("company_profile").value.trim(),
+        description: document.getElementById("description").value.trim(),
+        requirements: document.getElementById("requirements").value.trim(),
+        employment_type: document.getElementById("employment_type").value,
+        required_experience: document.getElementById("required_experience").value,
+        required_education: document.getElementById("required_education").value,
+        telecommuting: Number(document.getElementById("telecommuting").checked),
+        has_company_logo: Number(document.getElementById("has_company_logo").checked),
+        has_questions: Number(document.getElementById("has_questions").checked)
+      };
+
+      try {
+        const response = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) {
+          const detail = await response.text();
+          throw new Error(`Server error (${response.status}): ${detail}`);
+        }
+        const data = await response.json();
+        const isFraud = Number(data.fraudulent) === 1;
+        const probability = Math.max(0, Math.min(1, Number(data.probability)));
+        const percent = Math.round(probability * 100);
+
+        result.className = `result show ${isFraud ? "fraud" : "safe"}`;
+        document.getElementById("resultTitle").textContent =
+          isFraud ? "⚠ Potentially fraudulent job posting" : "✓ No fraud detected by the model";
+        document.getElementById("resultText").textContent = isFraud
+          ? "The model has flagged this posting as potentially fraudulent. Verify the company, recruiter, email domain and any payment requests before proceeding."
+          : "The model has classified this posting as non-fraudulent. This does not guarantee that the employer or listing is genuine.";
+        document.getElementById("meterFill").style.width = `${percent}%`;
+        document.getElementById("probabilityText").textContent =
+          `Model fraud probability: ${percent}%`;
+        statusText.textContent = "Analysis complete.";
+      } catch (error) {
+        statusText.textContent = error.message || "Could not analyze the posting.";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Analyze job posting";
+      }
+    });
+
+    form.addEventListener("reset", () => {
+      result.className = "result";
+      statusText.textContent = "";
+      document.getElementById("meterFill").style.width = "0";
+    });
+  </script>
+</body>
+</html>

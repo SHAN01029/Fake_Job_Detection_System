@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+
+# Model & Data (do not commit large/sensitive files)
+model.pkl
+*.csv
+*.parquet
+*.pkl
+*.joblib
+data/
+
+# Environment & Secrets
+.env
+.env.local
+*.env
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Docker
+.dockerignore
+
+# Jupyter
+.ipynb_checkpoints/

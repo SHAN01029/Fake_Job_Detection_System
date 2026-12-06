@@ -1,0 +1,9 @@
+# Runtime dependencies
+fastapi==0.115.0
+uvicorn==0.32.0
+pandas==2.2.2
+joblib==1.4.2
+scikit-learn==1.5.1
+
+# Training dependencies (needed to generate model.pkl)
+kagglehub==1.0.3
